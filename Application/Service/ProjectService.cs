@@ -11,10 +11,16 @@ namespace Application.Service
     {
         private readonly IProjectRepository projectRepository;
         private readonly IUserRepository userRepository;
-        public ProjectService(IProjectRepository projectRepository, IUserRepository userRepository)
+        private readonly INotificationService notificationService;
+
+        public ProjectService(
+            IProjectRepository projectRepository,
+            IUserRepository userRepository,
+            INotificationService notificationService)
         {
             this.projectRepository = projectRepository;
             this.userRepository = userRepository;
+            this.notificationService = notificationService;
         }
         public async Task<ServiceResult<bool>> AssignUserToProjectAsync(int projectId, int userId)
         {
@@ -181,9 +187,14 @@ namespace Application.Service
             project.StartDate = request.StartDate ?? project.StartDate;
             project.DueDate = request.DueDate ?? project.DueDate;
             project.Status = request.Status ?? project.Status;
+            project.UpdatedAt = DateTime.UtcNow;
 
             projectRepository.Update(project);
             await projectRepository.SaveChangesAsync();
+
+            var projectWithUsers = await projectRepository.GetByIdWithUsersAsync(project.Id);
+            var userIds = projectWithUsers?.Users?.Select(up => up.UserId) ?? Enumerable.Empty<int>();
+            await notificationService.NotifyProjectUpdatedAsync(project.Id, project.Title, userIds);
             return ServiceResult<bool>.Success(true, "Project updated successfully.");
         }
 

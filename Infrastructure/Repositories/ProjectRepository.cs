@@ -29,6 +29,7 @@ namespace Infrastructure.Repositories
         {
             return await _context.Projects
                 .Include(p => p.Users)
+                    .ThenInclude(up => up.User)
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 

@@ -1,6 +1,7 @@
 ﻿using Domain.Entities;
 using Domain.Entities.ProjectModels;
 using Domain.Entities.TaskModels;
+using Domain.Entities.NotificationModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ namespace Infrastructure.Data
         public DbSet<Project> Projects { get; set; }
         public DbSet<UserProject> UserProjects { get; set; }
         public DbSet<UserTask> UserTasks { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

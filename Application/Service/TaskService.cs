@@ -11,14 +11,18 @@ namespace Application.Service
         private readonly ITaskRepository _taskRepository;
         private readonly IUserRepository _userRepository;
         private readonly IProjectRepository _projectRepository;
+        private readonly INotificationService _notificationService;
+
         public TaskService(
             ITaskRepository taskRepository,
             IUserRepository userRepository,
-            IProjectRepository projectRepository)
+            IProjectRepository projectRepository,
+            INotificationService notificationService)
         {
             _taskRepository = taskRepository;
             _userRepository = userRepository;
             _projectRepository = projectRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<ServiceResult<bool>> AssignUserToTaskAsync(int taskId, int userId)
@@ -62,8 +66,12 @@ namespace Application.Service
                 return ServiceResult<bool>.Failure("Task not found.");
             }
             task.Status = status;
+            task.UpdatedAt = DateTime.UtcNow;
             _taskRepository.Update(task);
             await _taskRepository.SaveChangesAsync();
+
+            var users = await _taskRepository.GetUsersForTask(taskId);
+            await _notificationService.NotifyTaskUpdatedAsync(taskId, task.Title, users.Select(u => u.Id));
             return ServiceResult<bool>.Success(true, "Task status updated successfully.");
         }
 
@@ -296,9 +304,13 @@ namespace Application.Service
             task.StartDate = request.StartDate ?? task.StartDate;
             task.DueDate = request.DueDate ?? task.DueDate;
             task.Status = request.Status ?? task.Status;
+            task.UpdatedAt = DateTime.UtcNow;
 
             _taskRepository.Update(task);
             await _taskRepository.SaveChangesAsync();
+
+            var users = await _taskRepository.GetUsersForTask(task.Id);
+            await _notificationService.NotifyTaskUpdatedAsync(task.Id, task.Title, users.Select(u => u.Id));
             return ServiceResult<bool>.Success(true, "Task updated successfully.");
 
         }
