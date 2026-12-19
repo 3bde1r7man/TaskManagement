@@ -26,7 +26,10 @@ export class Shell {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    this.notifications.startPolling(destroyRef);
-    destroyRef.onDestroy(() => this.notifications.reset());
+    this.notifications.connect();
+    destroyRef.onDestroy(() => {
+      this.notifications.disconnect();
+      this.notifications.reset();
+    });
   }
 }

@@ -6,11 +6,13 @@
         <p class="sub">{{ countLabel() }}</p>
       }
     </div>
-    <div class="page-actions">
-      <button type="button" class="btn btn-primary" (click)="creating.set(true)">
-        <app-icon name="plus" /> New task
-      </button>
-    </div>
+    @if (auth.isAdmin()) {
+      <div class="page-actions">
+        <button type="button" class="btn btn-primary" (click)="creating.set(true)">
+          <app-icon name="plus" /> New task
+        </button>
+      </div>
+    }
   </header>
 
   <div class="toolbar">
@@ -73,17 +75,26 @@
         <h2>No tasks here yet</h2>
         <p>
           @if (projectFilter() === 0 && scope() === 'mine') {
-            Nothing is assigned to you. Create a task, or switch to Everyone to see all tasks.
-          } @else {
+            Nothing is assigned to you.
+            @if (auth.isAdmin()) {
+              Create a task, or switch to Everyone to see all tasks.
+            } @else {
+              Switch to Everyone to see all tasks.
+            }
+          } @else if (auth.isAdmin()) {
             Create the first one.
+          } @else {
+            An admin hasn’t added any tasks here yet.
           }
         </p>
-        <button type="button" class="btn btn-primary" (click)="creating.set(true)">New task</button>
+        @if (auth.isAdmin()) {
+          <button type="button" class="btn btn-primary" (click)="creating.set(true)">New task</button>
+        }
       }
     </div>
   } @else if (view() === 'list') {
     <div class="panel list">
-      <app-task-table [tasks]="filtered()" (open)="editing.set($event)" (statusChange)="onStatus($event)" />
+      <app-task-table [tasks]="filtered()" [canChangeStatus]="auth.isAdmin()" (open)="editing.set($event)" (statusChange)="onStatus($event)" />
     </div>
   } @else {
     <div class="board">
@@ -105,7 +116,7 @@
           <ul>
             @for (t of col.tasks; track t.id) {
               @let d = due(t);
-              <li class="card" draggable="true" (dragstart)="onDragStart($event, t)" (dragend)="endDrag()">
+              <li class="card" [attr.draggable]="auth.isAdmin()" (dragstart)="onDragStart($event, t)" (dragend)="endDrag()">
                 <button type="button" (click)="editing.set(t)">
                   <span class="t">{{ t.title }}</span>
                   <span class="meta" [class]="'due-' + d.kind">
@@ -115,7 +126,7 @@
                 </button>
               </li>
             } @empty {
-              <li class="drop-hint">Drop a task here</li>
+              <li class="drop-hint">{{ auth.isAdmin() ? 'Drop a task here' : 'No tasks' }}</li>
             }
           </ul>
         </section>

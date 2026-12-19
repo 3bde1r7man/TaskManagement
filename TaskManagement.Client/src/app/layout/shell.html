@@ -44,6 +44,11 @@
       <a routerLink="/tasks" routerLinkActive="active" (click)="navOpen.set(false)">
         <app-icon name="tasks" /> Tasks
       </a>
+      @if (auth.isAdmin()) {
+        <a routerLink="/people" routerLinkActive="active" (click)="navOpen.set(false)">
+          <app-icon name="users" /> People
+        </a>
+      }
       <a routerLink="/notifications" routerLinkActive="active" (click)="navOpen.set(false)">
         <app-icon name="bell" /> Notifications
         @if (notifications.unreadCount() > 0) {

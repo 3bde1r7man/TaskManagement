@@ -45,7 +45,7 @@ export interface RegisterRequest {
   email: string;
   phoneNumber: string;
   password: string;
-  role: Role;
+  // No role: public sign-up always creates a normal User. Admins are seeded or promoted.
 }
 
 export interface AuthResponse {
@@ -82,6 +82,8 @@ export interface UserSummary {
   id: number;
   email: string;
   name: string;
+  /** Only filled by GET /User (the admin user list). */
+  role?: Role;
 }
 
 export interface ProjectUsers {

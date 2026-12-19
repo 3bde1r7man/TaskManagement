@@ -12,6 +12,8 @@ using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using TaskManagement.Hubs;
+using TaskManagement.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -94,16 +96,25 @@ builder.Services.AddAuthentication(options =>
         NameClaimType = ClaimTypes.NameIdentifier
     };
 
-    // Only read token from Authorization header
+    // Read the token from the Authorization header. The one exception is the SignalR hub:
+    // browsers cannot set headers on a WebSocket / SSE connection, so the SignalR client sends the
+    // token as ?access_token=... and only that endpoint is allowed to authenticate that way.
     options.Events = new JwtBearerEvents
     {
         OnMessageReceived = context =>
         {
-            // Extract token from Authorization header only
             var authHeader = context.Request.Headers["Authorization"].ToString();
             if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
                 context.Token = authHeader.Substring("Bearer ".Length).Trim();
+            }
+            else if (context.HttpContext.Request.Path.StartsWithSegments(NotificationHub.Route))
+            {
+                var accessToken = context.Request.Query["access_token"].ToString();
+                if (!string.IsNullOrEmpty(accessToken))
+                {
+                    context.Token = accessToken;
+                }
             }
             return Task.CompletedTask;
         },
@@ -126,6 +137,13 @@ builder.Services.AddAuthorization(options =>
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
         .Build();
 });
+
+// Real-time notifications. Enums go over the wire as strings, like the REST API.
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options =>
+    {
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // Add controllers
 builder.Services.AddControllers()
@@ -166,6 +184,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddSingleton<INotificationPublisher, SignalRNotificationPublisher>();
 
 // Register repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -196,9 +215,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<NotificationHub>(NotificationHub.Route);
 
 // Client-side routes (/projects/3, /tasks, ...) fall back to the Angular index.html.
 // /api/* is excluded so a mistyped API URL still returns 404 instead of the HTML page.
 app.MapFallbackToFile("/{*path:regex(^(?!api/).*$)}", "index.html");
+
+// Make sure the roles exist and, if configured, that the first admin exists (see SeedAdmin in appsettings).
+await AdminSeeder.SeedAsync(app.Services);
 
 app.Run();

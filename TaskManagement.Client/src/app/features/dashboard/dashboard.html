@@ -6,11 +6,13 @@
         <p class="sub">{{ summary() }}</p>
       }
     </div>
-    <div class="page-actions">
-      <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">
-        <app-icon name="plus" /> New task
-      </a>
-    </div>
+    @if (auth.isAdmin()) {
+      <div class="page-actions">
+        <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">
+          <app-icon name="plus" /> New task
+        </a>
+      </div>
+    }
   </header>
 
   @if (loading()) {
@@ -36,13 +38,17 @@
               <h3>{{ g.label }}</h3>
               <span class="when">{{ g.sub }}</span>
             </header>
-            <app-task-table [tasks]="g.tasks" (open)="openTask($event)" (statusChange)="onStatus($event)" />
+            <app-task-table [tasks]="g.tasks" [canChangeStatus]="auth.isAdmin()" (open)="openTask($event)" (statusChange)="onStatus($event)" />
           </div>
         } @empty {
           <div class="empty panel">
             <h2>Nothing due</h2>
-            <p>No open tasks are waiting on you. Add one to get started.</p>
-            <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">New task</a>
+            @if (auth.isAdmin()) {
+              <p>No open tasks are waiting on you. Add one to get started.</p>
+              <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">New task</a>
+            } @else {
+              <p>No open tasks are waiting on you.</p>
+            }
           </div>
         }
 

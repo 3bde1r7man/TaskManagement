@@ -2,6 +2,7 @@
 using Domain.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories
 {
@@ -93,6 +94,26 @@ namespace Infrastructure.Repositories
         public async Task<IEnumerable<User>> GetUsersInRoleAsync(string roleName)
         {
             return await _userManager.GetUsersInRoleAsync(roleName);
+        }
+
+        public async Task<IEnumerable<User>> GetAllUsersAsync()
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .OrderBy(u => u.FirstName)
+                .ThenBy(u => u.LastName)
+                .ThenBy(u => u.Email)
+                .ToListAsync();
+        }
+
+        public async Task<bool> AnyAdminAsync()
+        {
+            return await _context.Users.AnyAsync(u => u.Role == UserRole.Admin);
+        }
+
+        public async Task<IdentityResult> RemoveFromRoleAsync(User user, string role)
+        {
+            return await _userManager.RemoveFromRoleAsync(user, role);
         }
     }
 }

@@ -44,7 +44,8 @@ namespace Application.Service
                     UserName = request.Email,
                     PhoneNumber = request.PhoneNumber,
                     CreatedAt = DateTime.UtcNow,
-                    Role = request.Role
+                    // Never taken from the request: self-service sign-up cannot create an admin.
+                    Role = UserRole.User
                 };
 
                 var result = await _userRepository.CreateUserAsync(user, request.Password);
@@ -53,7 +54,7 @@ namespace Application.Service
                 {
 
                     // Generate Access Token and Refresh Token
-                    var token = _jwtService.GenerateJwtToken(user, request.Role.ToString(), _jwtSettings);
+                    var token = _jwtService.GenerateJwtToken(user, RoleConstants.User, _jwtSettings);
                     var refreshToken = _jwtService.GenerateRefreshToken();
                     
                     // Update user with refresh token
@@ -61,8 +62,8 @@ namespace Application.Service
                     user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
                     await _userRepository.UpdateUserAsync(user);
                     
-                    // Add to RegularUser role
-                    await _userRepository.AddToRoleAsync(user, request.Role.ToString());
+                    // Add to the User role
+                    await _userRepository.AddToRoleAsync(user, RoleConstants.User);
                     await _userRepository.SaveChangesAsync();
 
                     var authData = new AuthTokenData
@@ -198,8 +199,9 @@ namespace Application.Service
                 }
 
                 // Generate new tokens
-                var userRoles = await _userRepository.GetRolesAsync(user);
-                var userRole = userRoles.FirstOrDefault() ?? "user";
+                // user.Role is the source of truth (same as login). Identity role names are stored
+                // lowercase, which would not match [Authorize(Roles = "Admin")].
+                var userRole = user.Role.ToString();
                 
                 var newJwtToken = _jwtService.GenerateJwtToken(user, userRole, _jwtSettings);
                 var newRefreshToken = _jwtService.GenerateRefreshToken();

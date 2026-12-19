@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface Toast {
   id: number;
-  kind: 'success' | 'error';
+  kind: 'success' | 'info' | 'error';
   text: string;
 }
 
@@ -14,6 +14,11 @@ export class ToastService {
 
   success(text: string): void {
     this.push('success', text, 3500);
+  }
+
+  /** For things that happen to the user rather than because of them, e.g. a pushed notification. */
+  info(text: string): void {
+    this.push('info', text, 5000);
   }
 
   error(text: string): void {

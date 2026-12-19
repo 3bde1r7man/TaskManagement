@@ -7,7 +7,8 @@ namespace Application.Common.Interfaces
     {
         Task<ServiceResult<TaskResponse>>? GetTaskByIdAsync(int taskId);
         Task<ServiceResult<bool>> CreateTaskAsync(CreateTaskRequest request);
-        Task<ServiceResult<bool>> UpdateTaskAsync(UpdateTaskRequest request);
+        /// <param name="canChangeStatus">False for non-admins: a request that would change the status fails with the error "forbidden".</param>
+        Task<ServiceResult<bool>> UpdateTaskAsync(UpdateTaskRequest request, bool canChangeStatus);
         Task<ServiceResult<bool>> DeleteTaskAsync(int taskId);
         Task<ServiceResult<IEnumerable<TaskResponse>>> GetAllTasksAsync();
         Task<ServiceResult<IEnumerable<TaskResponse>>> GetTasksByProjectIdAsync(int projectId);

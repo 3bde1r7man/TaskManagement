@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { errorText } from '../../core/api-utils';
@@ -15,12 +14,13 @@ import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icon';
 import { StatusBadge } from '../../shared/status-badge';
 import { StatusChange, TaskTable } from '../../shared/task-table';
+import { UserPicker } from '../../shared/user-picker';
 import { TaskForm } from '../tasks/task-form';
 import { ProjectForm } from './project-form';
 
 @Component({
   selector: 'app-project-detail',
-  imports: [RouterLink, ReactiveFormsModule, Icon, StatusBadge, TaskTable, TaskForm, ProjectForm],
+  imports: [RouterLink, Icon, StatusBadge, TaskTable, TaskForm, ProjectForm, UserPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-detail.html',
   styleUrl: './project-detail.scss',
@@ -45,7 +45,7 @@ export class ProjectDetail {
   protected readonly members = signal<UserSummary[] | null>(null);
   protected readonly membersError = signal<string | null>(null);
   protected readonly memberBusy = signal(false);
-  protected readonly newMember = new FormControl<number | null>(null, [Validators.required, Validators.min(1)]);
+  protected readonly memberIds = computed(() => (this.members() ?? []).map((m) => m.id));
 
   protected readonly tab = signal<'tasks' | 'members'>('tasks');
   protected readonly editingTask = signal<TaskItem | null>(null);
@@ -161,17 +161,13 @@ export class ProjectDetail {
     });
   }
 
-  protected addMember(): void {
+  protected addMember(userId: number): void {
     const p = this.project();
-    if (!p || this.newMember.invalid || this.memberBusy()) {
-      this.newMember.markAsTouched();
-      return;
-    }
+    if (!p || this.memberBusy()) return;
     this.membersError.set(null);
     this.memberBusy.set(true);
-    this.projectsApi.addUser(p.id, Number(this.newMember.value)).subscribe({
+    this.projectsApi.addUser(p.id, userId).subscribe({
       next: () => {
-        this.newMember.reset();
         this.memberBusy.set(false);
         this.toast.success('Member added');
         this.loadMembers(p.id);

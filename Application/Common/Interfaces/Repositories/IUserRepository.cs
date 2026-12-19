@@ -19,5 +19,8 @@ namespace Application.Common.Interfaces
         Task<bool> RoleExistsAsync(string roleName);
         Task<IdentityResult> CreateRoleAsync(string roleName);
         Task<IEnumerable<User>> GetUsersInRoleAsync(string roleName);
+        Task<IEnumerable<User>> GetAllUsersAsync();
+        Task<bool> AnyAdminAsync();
+        Task<IdentityResult> RemoveFromRoleAsync(User user, string role);
     }
 }

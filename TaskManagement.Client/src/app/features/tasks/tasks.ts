@@ -122,7 +122,7 @@ export class Tasks implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const taskId = Number(params.get('task'));
       if (taskId > 0) this.openById(taskId);
-      if (params.has('new')) this.creating.set(true);
+      if (params.has('new') && this.auth.isAdmin()) this.creating.set(true);
       if (params.has('task') || params.has('new')) {
         void this.router.navigate([], { queryParams: { task: null, new: null }, queryParamsHandling: 'merge', replaceUrl: true });
       }
@@ -218,6 +218,7 @@ export class Tasks implements OnInit {
   // Dragging is a mouse/touch shortcut. The keyboard path is: open the card, change its status.
 
   protected onDragStart(event: DragEvent, task: TaskItem): void {
+    if (!this.auth.isAdmin()) return;
     this.dragId = task.id;
     event.dataTransfer?.setData('text/plain', String(task.id));
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
@@ -231,6 +232,7 @@ export class Tasks implements OnInit {
 
   protected onDrop(event: DragEvent, status: TaskStatus): void {
     event.preventDefault();
+    if (!this.auth.isAdmin()) return this.endDrag();
     const task = this.tasks().find((t) => t.id === this.dragId);
     this.endDrag();
     if (task && task.status !== status) changeTaskStatus(this.api, this.toast, this.tasks, task, status);

@@ -292,12 +292,18 @@ namespace Application.Service
             return ServiceResult<IEnumerable<TaskResponse>>.Success(taskResponses, "Tasks retrieved successfully.");
         }
 
-        public async Task<ServiceResult<bool>> UpdateTaskAsync(UpdateTaskRequest request)
+        public async Task<ServiceResult<bool>> UpdateTaskAsync(UpdateTaskRequest request, bool canChangeStatus)
         {
             var task = await _taskRepository.GetByIdAsync(request.Id);
             if (task == null)
             {
-                return ServiceResult<bool>.Failure("Task not found.");
+                return ServiceResult<bool>.Failure("Task not found.", "not found");
+            }
+
+            // Sending the unchanged status is harmless; changing it is admin-only.
+            if (!canChangeStatus && request.Status.HasValue && request.Status.Value != task.Status)
+            {
+                return ServiceResult<bool>.Failure("Only admins can change a task's status.", "forbidden");
             }
             task.Title = request.Title ?? task.Title;
             task.Description = request.Description ?? task.Description;

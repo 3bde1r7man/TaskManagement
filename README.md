@@ -5,7 +5,7 @@ A RESTful task and project management backend built with ASP.NET Core. It suppor
 ## Features
 
 - User registration, login, JWT access tokens, and refresh tokens.
-- Role-based authorization for administrator and user operations.
+- Role-based authorization for administrator and user operations. Public sign-up always creates a normal user; admins come from a seeded first admin or from promotion by another admin.
 - Project management, project membership, and project status tracking.
 - Task management, task assignments, task status tracking, and due-date queries.
 - Search and retrieval of tasks and projects by user, status, date, and project.
@@ -13,7 +13,7 @@ A RESTful task and project management backend built with ASP.NET Core. It suppor
 - Notification retrieval, read status, and archive operations.
 - Swagger/OpenAPI documentation for exploring and testing endpoints.
 
-> Notifications are persisted in the database and retrieved through the API. Real-time push delivery is not currently implemented; clients should poll the notification endpoint.
+> Notifications are persisted in the database and also pushed to the recipient's open browser tabs in real time over SignalR (see [Real-time notifications](#real-time-notifications)). The REST endpoints remain the source of truth and are used to load the list and to catch up after a reconnect.
 
 ## Architecture
 
@@ -68,16 +68,32 @@ The solution separates responsibilities across four projects:
 
 5. Open the Swagger URL printed by the application (typically `/swagger` in Development). Register or log in to receive a JWT. In Swagger, click **Authorize**, enter the access token from the login response, and confirm to call protected endpoints.
 
+### First admin
+
+Anyone can register, but registration only ever creates a normal **User**, and only admins can create projects and tasks. So the API creates the first admin for you at startup, from configuration:
+
+```powershell
+dotnet user-secrets set "SeedAdmin:Email" "you@example.com"
+dotnet user-secrets set "SeedAdmin:Password" "a-strong-password-1!"
+```
+
+(Environment variables work too: `SeedAdmin__Email`, `SeedAdmin__Password`.) The seeder runs once at startup, after the migrations have been applied. If no admin exists yet it creates that account, or promotes the existing account with that email. As soon as any admin exists it does nothing, so it never resets a password. `appsettings.Development.json` ships a development-only account (`admin@taskmanagement.local`); never use it outside development. From then on, admins promote other people from the **People** page (or `POST /api/User/{userId}/promote`). If the app starts with no admin and nothing configured, it logs a warning saying so.
+
 ## API overview
 
 The API uses the `/api` route prefix. Exact enum values and request/response schemas are available in Swagger.
 
 ### Authentication — `/api/auth`
 
-- `POST /register` — register a user.
+- `POST /register` — register a user. The account is always a normal `User`; there is no role in the request.
 - `POST /login` — sign in and receive access and refresh tokens.
 - `POST /refresh-token` — exchange a valid refresh token for new tokens.
 - `POST /logout` — sign out.
+
+### Users — `/api/User` (admin only)
+
+- `GET /` — list every user with their role. Feeds the member and assignee pickers and the People page.
+- `POST /{userId}/promote` — make a user an admin. The promoted user's current access token still says `User`; they get admin access when they next sign in or refresh their token (the access token lives 30 minutes).
 
 ### Projects — `/api/Project`
 
@@ -86,6 +102,12 @@ Project endpoints support creating, updating, deleting, listing, searching, view
 ### Tasks — `/api/Task`
 
 Task endpoints support creating, updating, deleting, listing, searching, querying by project/user/status/due date, and adding or removing assignees. Task detail or status updates notify task assignees.
+
+Permissions, enforced on the API:
+
+- `POST /` (create a task) and `PATCH /{taskId}/status/{status}` (change status) are **admin only**; a user gets `403`.
+- `PUT /` (edit a task) is open to users for the task's details, but a request that **changes `status`** is rejected with `403` for a user. Sending the unchanged status is accepted.
+- Assigning and unassigning people stays admin only. Deleting a task is unchanged (still open to both roles).
 
 ### Notifications — `/api/Notification`
 
@@ -96,6 +118,12 @@ These authenticated endpoints act on the caller's own notifications; the user ID
 - `PATCH /{notificationId}/archive` — archive one of the caller's notifications.
 
 Notifications are created for users assigned to the task or project at the time of its update. Assign members first, then update the task or project to generate notifications.
+
+### Real-time notifications
+
+`/api/hubs/notifications` is a SignalR hub. A client connects with its JWT (browsers can't set headers on a WebSocket, so the SignalR client passes it as `?access_token=`, which is accepted on this path only). Whenever a notification is stored, the server calls the client method `notificationReceived` on every connection of the recipient with the same JSON as `GET /api/Notification` returns (enums as strings). Clients never send anything to the hub. A failed push is logged and ignored, because the notification is already saved; the client re-fetches the list each time it (re)connects.
+
+If you put a reverse proxy in front of the API, it must forward WebSocket upgrades for `/api/hubs/notifications`.
 
 ## Database migrations
 
@@ -114,11 +142,12 @@ The web client lives in `TaskManagement.Client` and is part of the same solution
 **What it includes**
 
 - Sign in, registration, and silent token refresh (an expired access token is refreshed once and the request replayed).
-- Role-aware UI: admins manage projects and members; everyone works with tasks. Pages use the endpoints each role is allowed to call.
+- Role-aware UI: admins manage projects, members, tasks and task status, and promote people from the **People** page; regular users work on the tasks they are given (they can edit details but not create tasks or change status, and the controls are hidden or read-only for them). Pages use the endpoints each role is allowed to call.
+- Members and assignees are chosen from a list of people, not by typing a user ID.
 - Dashboard with a day-by-day agenda, overdue tasks first, and a status breakdown.
 - Projects list and detail (schedule progress, task completion, members tab for admins).
 - Tasks as a filterable list or a drag-and-drop board; changing a task's status is optimistic and rolls back on failure.
-- Notifications page and unread badge, polled every 30 seconds (the API has no push channel).
+- Notifications page and unread badge, updated live over SignalR (no polling); a toast appears when a new one arrives.
 
 **Prerequisites:** Node.js 22.22.3 or newer (or 24.15+), plus the .NET 8 SDK for the API.
 
@@ -134,7 +163,7 @@ npm install
 npm start          # http://localhost:4200
 ```
 
-The dev server proxies `/api` to the API (`TaskManagement.Client/proxy.conf.js`), so the browser stays on one origin and the API needs no CORS configuration. To point at a different API address, set `API_URL` first, for example `$env:API_URL = "http://localhost:5020"; npm start`.
+The dev server proxies `/api` (including the SignalR WebSocket) to the API (`TaskManagement.Client/proxy.conf.js`), so the browser stays on one origin and the API needs no CORS configuration. To point at a different API address, set `API_URL` first, for example `$env:API_URL = "http://localhost:5020"; npm start`.
 
 In Visual Studio you can instead right-click the solution, choose **Configure Startup Projects**, and start both `TaskManagement` and `TaskManagement.Client`.
 
@@ -142,7 +171,3 @@ In Visual Studio you can instead right-click the solution, choose **Configure St
 
 **Other commands** (from `TaskManagement.Client`): `npm run build` (production build into `dist/`), `npm test` (unit tests).
 
-**Things worth knowing**
-
-- There is no endpoint to list users, so admins add project members and task assignees by typing a user ID.
-- Registration lets anyone choose the Admin role, because the API accepts it. The form exposes that choice as-is.

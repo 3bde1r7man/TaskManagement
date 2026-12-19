@@ -4,7 +4,7 @@
 
     <div class="auth-form">
       <h1>Create your account</h1>
-      <p class="lead">You’ll be signed in as soon as it’s created.</p>
+      <p class="lead">You’ll be signed in as soon as it’s created. New accounts start as regular users; an admin can make you an admin later.</p>
 
       @if (error(); as err) {
         <div class="banner error" role="alert">
@@ -66,17 +66,6 @@
             [class.invalid]="invalid('password')" [attr.aria-invalid]="invalid('password')" />
           <span id="pw-hint" class="field-hint" [class.field-error]="invalid('password')">
             At least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.
-          </span>
-        </div>
-
-        <div class="field span-2">
-          <label for="role">Account type</label>
-          <select id="role" class="input" formControlName="role" aria-describedby="role-hint">
-            <option value="User">User</option>
-            <option value="Admin">Admin</option>
-          </select>
-          <span id="role-hint" class="field-hint">
-            Admins create projects and manage who’s on them. Users work on tasks.
           </span>
         </div>
 

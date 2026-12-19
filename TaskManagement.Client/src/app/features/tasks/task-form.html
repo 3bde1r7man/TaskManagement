@@ -41,11 +41,7 @@
           </select>
         } @else {
           <div class="banner info">
-            @if (isAdmin()) {
-              Create a project first, then add tasks to it.
-            } @else {
-              You’re not on any project yet. Ask an admin to add you before creating tasks.
-            }
+            Create a project first, then add tasks to it.
           </div>
         }
       </div>
@@ -70,11 +66,14 @@
 
     <div class="field span-2">
       <label for="tf-status">Status</label>
-      <select id="tf-status" class="input" formControlName="status">
+      <select id="tf-status" class="input" formControlName="status" [attr.aria-describedby]="isAdmin() ? null : 'tf-status-hint'">
         @for (s of statuses; track s) {
           <option [value]="s">{{ statusLabel(s) }}</option>
         }
       </select>
+      @if (!isAdmin()) {
+        <span id="tf-status-hint" class="field-hint">Only admins can change a task’s status.</span>
+      }
     </div>
   </form>
 
@@ -92,7 +91,7 @@
             <li>
               <span class="who">
                 <span class="name">{{ u.name }}</span>
-                <span class="mail">{{ u.email }} (ID {{ u.id }})</span>
+                <span class="mail">{{ u.email }}</span>
               </span>
               <button type="button" class="icon-btn danger" [attr.aria-label]="'Remove ' + u.name"
                 [disabled]="assigneeBusy()" (click)="removeAssignee(u)">
@@ -104,14 +103,15 @@
       }
 
       <div class="add">
-        <div class="field">
-          <label for="tf-assignee" class="visually-hidden">User ID to assign</label>
-          <input id="tf-assignee" class="input" type="number" min="1" inputmode="numeric"
-            placeholder="User ID" [formControl]="newAssignee" (keydown.enter)="$event.preventDefault(); addAssignee()" />
-        </div>
-        <button type="button" class="btn btn-secondary" [disabled]="assigneeBusy() || newAssignee.invalid" (click)="addAssignee()">
-          Assign
-        </button>
+        <app-user-picker
+          label="Assign to"
+          actionLabel="Assign"
+          [hideLabel]="true"
+          emptyText="Everyone is already assigned."
+          [exclude]="assigneeIds()"
+          [busy]="assigneeBusy()"
+          (picked)="addAssignee($event)"
+        />
       </div>
       @if (assigneeError(); as msg) {
         <p class="field-error" role="alert">{{ msg }}</p>

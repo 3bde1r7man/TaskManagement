@@ -25,6 +25,12 @@
 .check:hover {
   background: var(--tone-soft);
 }
+.check.static {
+  pointer-events: none;
+}
+.check.static:hover {
+  background: transparent;
+}
 
 .title {
   display: flex;

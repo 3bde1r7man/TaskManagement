@@ -42,6 +42,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tasks/tasks').then((m) => m.Tasks),
       },
       {
+        path: 'people',
+        title: 'People',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/people/people').then((m) => m.People),
+      },
+      {
         path: 'notifications',
         title: 'Notifications',
         loadComponent: () => import('./features/notifications/notifications').then((m) => m.Notifications),

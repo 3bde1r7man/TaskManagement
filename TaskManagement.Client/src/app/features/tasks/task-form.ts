@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import {
   AbstractControl,
   FormBuilder,
-  FormControl,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
@@ -15,6 +14,7 @@ import { TASK_STATUS_META } from '../../core/status';
 import { TaskService } from '../../core/task.service';
 import { Icon } from '../../shared/icon';
 import { Modal } from '../../shared/modal';
+import { UserPicker } from '../../shared/user-picker';
 
 function dateOrder(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value as string;
@@ -22,10 +22,13 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
   return start && due && start > due ? { dateOrder: true } : null;
 }
 
-/** Create / edit dialog for a task. Admins can also manage assignees when editing. */
+/**
+ * Create / edit dialog for a task. Only admins create tasks, change a task's status, and manage
+ * assignees; a regular user can edit the details of a task but sees its status read-only.
+ */
 @Component({
   selector: 'app-task-form',
-  imports: [ReactiveFormsModule, Modal, Icon],
+  imports: [ReactiveFormsModule, Modal, Icon, UserPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './task-form.html',
   styleUrl: './task-form.scss',
@@ -71,7 +74,7 @@ export class TaskForm implements OnInit {
   protected readonly assignees = signal<UserSummary[] | null>(null);
   protected readonly assigneeError = signal<string | null>(null);
   protected readonly assigneeBusy = signal(false);
-  protected readonly newAssignee = new FormControl<number | null>(null, [Validators.required, Validators.min(1)]);
+  protected readonly assigneeIds = computed(() => (this.assignees() ?? []).map((u) => u.id));
 
   ngOnInit(): void {
     const t = this.task();
@@ -86,6 +89,7 @@ export class TaskForm implements OnInit {
       this.form.controls.projectId.clearValidators();
       this.form.controls.projectId.updateValueAndValidity();
       if (this.isAdmin()) this.loadAssignees(t.id);
+      else this.form.controls.status.disable(); // read-only; the API rejects a status change from a user anyway
     } else {
       const initial = this.defaultProjectId() ?? this.projects()[0]?.id ?? 0;
       this.form.controls.projectId.setValue(initial);
@@ -113,7 +117,8 @@ export class TaskForm implements OnInit {
           description: v.description.trim(),
           startDate: v.startDate || undefined,
           dueDate: v.dueDate,
-          status: v.status,
+          // Not sent by users: only admins may change the status.
+          status: this.isAdmin() ? v.status : undefined,
         })
       : this.tasks.create({
           title: v.title.trim(),
@@ -166,17 +171,13 @@ export class TaskForm implements OnInit {
     });
   }
 
-  protected addAssignee(): void {
+  protected addAssignee(userId: number): void {
     const t = this.task();
-    if (!t || this.newAssignee.invalid || this.assigneeBusy()) {
-      this.newAssignee.markAsTouched();
-      return;
-    }
+    if (!t || this.assigneeBusy()) return;
     this.assigneeError.set(null);
     this.assigneeBusy.set(true);
-    this.tasks.assign(t.id, Number(this.newAssignee.value)).subscribe({
+    this.tasks.assign(t.id, userId).subscribe({
       next: () => {
-        this.newAssignee.reset();
         this.assigneeBusy.set(false);
         this.loadAssignees(t.id);
       },

@@ -35,10 +35,12 @@ namespace TaskManagement.Controllers
             return Ok(result);
         }
 
+        // Only admins create tasks.
         [HttpPost]
-        [AuthorizeRoles(RoleConstants.Admin, RoleConstants.User)]
+        [AuthorizeAdmin]
         [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateTask(CreateTaskRequest request)
         {
@@ -62,10 +64,12 @@ namespace TaskManagement.Controllers
             return StatusCode(StatusCodes.Status201Created);
         }
 
+        // Users may edit a task's details, but only admins may change its status.
         [HttpPut]
         [AuthorizeRoles(RoleConstants.Admin, RoleConstants.User)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateTask(UpdateTaskRequest request)
@@ -78,9 +82,18 @@ namespace TaskManagement.Controllers
                     Errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
                 });
             }
-            var result = await _taskService.UpdateTaskAsync(request);
+            var canChangeStatus = User.IsInRole(RoleConstants.Admin);
+            var result = await _taskService.UpdateTaskAsync(request, canChangeStatus);
             if (!result.IsSuccess)
             {
+                if (result.Errors != null && result.Errors.Contains("forbidden"))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new ErrorResponse
+                    {
+                        Message = result.Message,
+                        Errors = result.Errors
+                    });
+                }
                 if (result.Errors != null && result.Errors.Contains("not found"))
                 {
                     return NotFound(new ErrorResponse
@@ -257,10 +270,11 @@ namespace TaskManagement.Controllers
             return Ok();
         }
 
-        // change task status
+        // change task status (admin only)
         [HttpPatch("{taskId}/status/{status}")]
-        [AuthorizeRoles(RoleConstants.Admin, RoleConstants.User)]
+        [AuthorizeAdmin]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]

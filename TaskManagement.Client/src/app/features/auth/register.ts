@@ -9,7 +9,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, parseApiError } from '../../core/api-utils';
 import { AuthService } from '../../core/auth.service';
-import { RegisterRequest, Role } from '../../core/models';
+import { RegisterRequest } from '../../core/models';
 
 /** Matches the rules configured on ASP.NET Identity in Program.cs. */
 function strongPassword(control: AbstractControl<string>): ValidationErrors | null {
@@ -39,7 +39,6 @@ export class Register {
     // Same pattern as the API: 11 digits, Egyptian mobile prefixes 010, 011, 012, 015.
     phoneNumber: ['', [Validators.required, Validators.pattern(/^01([0-2]|5)\d{8}$/)]],
     password: ['', [Validators.required, strongPassword]],
-    role: ['User' as Role, Validators.required],
   });
 
   protected readonly busy = signal(false);

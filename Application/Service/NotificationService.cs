@@ -2,16 +2,54 @@
 using Application.Common.Results;
 using Application.DTOs;
 using Domain.Entities.NotificationModels;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Service
 {
     public class NotificationService : INotificationService
     {
         private readonly IGenericRepository<Notification> _notificationRepository;
+        private readonly INotificationPublisher _publisher;
+        private readonly ILogger<NotificationService> _logger;
 
-        public NotificationService(IGenericRepository<Notification> notificationRepository)
+        public NotificationService(
+            IGenericRepository<Notification> notificationRepository,
+            INotificationPublisher publisher,
+            ILogger<NotificationService> logger)
         {
             _notificationRepository = notificationRepository;
+            _publisher = publisher;
+            _logger = logger;
+        }
+
+        private static NotificationResponse ToResponse(Notification n) => new()
+        {
+            Id = n.Id,
+            Title = n.Title,
+            Message = n.Message,
+            CreatedAt = n.CreatedAt,
+            UpdatedAt = n.UpdatedAt,
+            Status = n.Status,
+            UserId = n.UserId,
+            EntityType = n.EntityType,
+            EntityId = n.EntityId
+        };
+
+        /// <summary>
+        /// Pushes already-saved notifications to their recipients. The rows are the source of truth,
+        /// so a failed push is logged and swallowed: clients catch up the next time they connect.
+        /// </summary>
+        private async System.Threading.Tasks.Task PushAsync(IReadOnlyCollection<Notification> saved)
+        {
+            if (saved.Count == 0) return;
+            try
+            {
+                await _publisher.PublishAsync(saved.Select(ToResponse).ToList());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not push {Count} notification(s) in real time.", saved.Count);
+            }
         }
 
         public async Task<ServiceResult<bool>> CreateNotificationAsync(CreateNotificationRequest request)
@@ -27,6 +65,7 @@ namespace Application.Service
 
             await _notificationRepository.AddAsync(notification);
             await _notificationRepository.SaveChangesAsync();
+            await PushAsync(new[] { notification });
             return ServiceResult<bool>.Success(true, "Notification created successfully.");
         }
 
@@ -35,18 +74,7 @@ namespace Application.Service
             var notifications = await _notificationRepository.FindAsync(n => n.UserId == userId);
             var responses = notifications
                 .OrderByDescending(n => n.CreatedAt)
-                .Select(n => new NotificationResponse
-                {
-                    Id = n.Id,
-                    Title = n.Title,
-                    Message = n.Message,
-                    CreatedAt = n.CreatedAt,
-                    UpdatedAt = n.UpdatedAt,
-                    Status = n.Status,
-                    UserId = n.UserId,
-                    EntityType = n.EntityType,
-                    EntityId = n.EntityId
-                });
+                .Select(ToResponse);
 
             return ServiceResult<IEnumerable<NotificationResponse>>.Success(responses);
         }
@@ -90,10 +118,11 @@ namespace Application.Service
                 Message = $"Task '{taskTitle}' was updated.",
                 EntityType = "Task",
                 EntityId = taskId
-            });
+            }).ToList();
 
             await _notificationRepository.AddRangeAsync(notifications);
             await _notificationRepository.SaveChangesAsync();
+            await PushAsync(notifications);
             return ServiceResult<bool>.Success(true);
         }
 
@@ -106,10 +135,11 @@ namespace Application.Service
                 Message = $"Project '{projectTitle}' was updated.",
                 EntityType = "Project",
                 EntityId = projectId
-            });
+            }).ToList();
 
             await _notificationRepository.AddRangeAsync(notifications);
             await _notificationRepository.SaveChangesAsync();
+            await PushAsync(notifications);
             return ServiceResult<bool>.Success(true);
         }
     }

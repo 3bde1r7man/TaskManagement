@@ -1519,8 +1519,7 @@
           "firstName",
           "lastName",
           "password",
-          "phoneNumber",
-          "role"
+          "phoneNumber"
         ],
         "type": "object",
         "properties": {
@@ -1546,9 +1545,6 @@
           "password": {
             "minLength": 6,
             "type": "string"
-          },
-          "role": {
-            "$ref": "#/components/schemas/UserRole"
           }
         },
         "additionalProperties": false
@@ -1572,7 +1568,7 @@
   },
   "security": [
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ]
 }

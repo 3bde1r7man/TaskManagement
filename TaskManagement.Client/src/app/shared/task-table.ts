@@ -2,31 +2,41 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { formatDate, todayIso } from '../core/date-utils';
 import { TASK_STATUSES, TaskItem, TaskStatus } from '../core/models';
 import { TASK_STATUS_META, dueInfo } from '../core/status';
-import { StatusIcon } from './status-badge';
+import { StatusBadge, StatusIcon } from './status-badge';
 
 export interface StatusChange {
   task: TaskItem;
   status: TaskStatus;
 }
 
-/** A ruled list of tasks: quick-complete toggle, title, due date, and an inline status picker. */
+/**
+ * A ruled list of tasks: quick-complete toggle, title, due date, and an inline status picker.
+ * Only admins may change a task's status (the API enforces it), so without `canChangeStatus`
+ * the toggle and picker are replaced by a read-only status badge.
+ */
 @Component({
   selector: 'app-task-table',
-  imports: [StatusIcon],
+  imports: [StatusBadge, StatusIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="rows">
       @for (r of rows(); track r.task.id) {
         <li class="task" [class.closed]="r.due.kind === 'closed'">
-          <button
-            type="button"
-            class="check"
-            [class]="'check tone-' + r.tone"
-            [attr.aria-label]="(r.task.status === 'Completed' ? 'Reopen ' : 'Complete ') + r.task.title"
-            (click)="toggle(r.task)"
-          >
-            <app-status-icon [icon]="r.icon" />
-          </button>
+          @if (canChangeStatus()) {
+            <button
+              type="button"
+              class="check"
+              [class]="'check tone-' + r.tone"
+              [attr.aria-label]="(r.task.status === 'Completed' ? 'Reopen ' : 'Complete ') + r.task.title"
+              (click)="toggle(r.task)"
+            >
+              <app-status-icon [icon]="r.icon" />
+            </button>
+          } @else {
+            <span class="check static" [class]="'check static tone-' + r.tone" aria-hidden="true">
+              <app-status-icon [icon]="r.icon" />
+            </span>
+          }
 
           <button type="button" class="title" (click)="open.emit(r.task)">
             <span class="t">{{ r.task.title }}</span>
@@ -42,14 +52,18 @@ export interface StatusChange {
             }
           </span>
 
-          <label class="status">
-            <span class="visually-hidden">Status of {{ r.task.title }}</span>
-            <select class="input" (change)="onSelect(r.task, $event)">
-              @for (s of statuses; track s) {
-                <option [value]="s" [selected]="s === r.task.status">{{ meta[s].label }}</option>
-              }
-            </select>
-          </label>
+          @if (canChangeStatus()) {
+            <label class="status">
+              <span class="visually-hidden">Status of {{ r.task.title }}</span>
+              <select class="input" (change)="onSelect(r.task, $event)">
+                @for (s of statuses; track s) {
+                  <option [value]="s" [selected]="s === r.task.status">{{ meta[s].label }}</option>
+                }
+              </select>
+            </label>
+          } @else {
+            <span class="status"><app-status-badge kind="task" [status]="r.task.status" /></span>
+          }
         </li>
       }
     </ul>
@@ -58,6 +72,8 @@ export interface StatusChange {
 })
 export class TaskTable {
   readonly tasks = input.required<TaskItem[]>();
+  /** Show the quick-complete toggle and status picker. Defaults to read-only. */
+  readonly canChangeStatus = input(false);
   readonly open = output<TaskItem>();
   readonly statusChange = output<StatusChange>();
 

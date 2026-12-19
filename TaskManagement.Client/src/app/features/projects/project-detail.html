@@ -57,20 +57,26 @@
       <section aria-label="Tasks">
         <div class="section-title">
           <h2>Tasks</h2>
-          <button type="button" class="btn btn-primary btn-sm" (click)="creatingTask.set(true)">
-            <app-icon name="plus" /> New task
-          </button>
+          @if (auth.isAdmin()) {
+            <button type="button" class="btn btn-primary btn-sm" (click)="creatingTask.set(true)">
+              <app-icon name="plus" /> New task
+            </button>
+          }
         </div>
 
         @if (tasks().length) {
           <div class="panel list">
-            <app-task-table [tasks]="tasks()" (open)="editingTask.set($event)" (statusChange)="onStatus($event)" />
+            <app-task-table [tasks]="tasks()" [canChangeStatus]="auth.isAdmin()" (open)="editingTask.set($event)" (statusChange)="onStatus($event)" />
           </div>
         } @else {
           <div class="empty panel">
             <h2>No tasks yet</h2>
-            <p>Add the first task to start tracking work on this project.</p>
-            <button type="button" class="btn btn-primary" (click)="creatingTask.set(true)">New task</button>
+            @if (auth.isAdmin()) {
+              <p>Add the first task to start tracking work on this project.</p>
+              <button type="button" class="btn btn-primary" (click)="creatingTask.set(true)">New task</button>
+            } @else {
+              <p>An admin hasn’t added any tasks to this project yet.</p>
+            }
           </div>
         }
       </section>
@@ -94,7 +100,7 @@
                 <li class="member">
                   <span class="who">
                     <span class="name">{{ u.name }}</span>
-                    <span class="mail">{{ u.email }}, ID {{ u.id }}</span>
+                    <span class="mail">{{ u.email }}</span>
                   </span>
                   <button type="button" class="icon-btn danger" [attr.aria-label]="'Remove ' + u.name"
                     [disabled]="memberBusy()" (click)="removeMember(u)">
@@ -105,13 +111,16 @@
             </ul>
           }
 
-          <form class="add" (submit)="$event.preventDefault(); addMember()">
-            <div class="field">
-              <label for="member-id">Add a member by user ID</label>
-              <input id="member-id" class="input" type="number" min="1" inputmode="numeric" [formControl]="newMember" />
-            </div>
-            <button type="submit" class="btn btn-secondary" [disabled]="memberBusy() || newMember.invalid">Add member</button>
-          </form>
+          <div class="add">
+            <app-user-picker
+              label="Add a member"
+              actionLabel="Add member"
+              emptyText="Everyone is already on this project."
+              [exclude]="memberIds()"
+              [busy]="memberBusy()"
+              (picked)="addMember($event)"
+            />
+          </div>
           @if (membersError(); as msg) {
             <p class="field-error" role="alert">{{ msg }}</p>
           }

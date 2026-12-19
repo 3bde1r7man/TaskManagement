@@ -11,5 +11,6 @@ module.exports = {
     target,
     secure: false, // accept the self-signed ASP.NET Core development certificate
     changeOrigin: true,
+    ws: true, // the SignalR notification hub (/api/hubs/notifications) upgrades to a WebSocket
   },
 };

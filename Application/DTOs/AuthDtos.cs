@@ -34,10 +34,9 @@ namespace Application.DTOs
         [Required]
         [MinLength(6)]
         public required string Password { get; set; }
-        
-        [Required]
-        [EnumDataType(typeof(UserRole), ErrorMessage = "Invalid role specified")]
-        public required UserRole Role { get; set; }
+
+        // There is deliberately no Role here: public sign-up always creates a normal User.
+        // Admins come from the seeded first admin or from promotion (PUT/POST api/User/{id}/promote).
     }
 
     public class RefreshTokenRequest
