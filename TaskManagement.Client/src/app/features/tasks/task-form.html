@@ -1,0 +1,138 @@
+<app-modal [title]="isEdit() ? 'Edit task' : 'New task'" [locked]="busy()" (closed)="closed.emit()">
+  <form id="task-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (error(); as err) {
+      <div class="banner error span-2" role="alert">
+        <div>
+          {{ err.message }}
+          @if (err.details.length) {
+            <ul>
+              @for (d of err.details; track d) {
+                <li>{{ d }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="field span-2">
+      <label for="tf-title">Title</label>
+      <input id="tf-title" class="input" formControlName="title" maxlength="100"
+        [class.invalid]="invalid('title')" [attr.aria-invalid]="invalid('title')" />
+      @if (invalid('title')) {
+        <span class="field-error">Give the task a title (100 characters at most).</span>
+      }
+    </div>
+
+    <div class="field span-2">
+      <label for="tf-desc">Description <span class="optional">(optional)</span></label>
+      <textarea id="tf-desc" class="input" formControlName="description"></textarea>
+    </div>
+
+    @if (!isEdit()) {
+      <div class="field span-2">
+        <label for="tf-project">Project</label>
+        @if (projects().length) {
+          <select id="tf-project" class="input" formControlName="projectId"
+            [class.invalid]="invalid('projectId')" [attr.aria-invalid]="invalid('projectId')">
+            @for (p of projects(); track p.id) {
+              <option [ngValue]="p.id">{{ p.title }}</option>
+            }
+          </select>
+        } @else {
+          <div class="banner info">
+            @if (isAdmin()) {
+              Create a project first, then add tasks to it.
+            } @else {
+              You’re not on any project yet. Ask an admin to add you before creating tasks.
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <div class="field">
+      <label for="tf-start">Start date <span class="optional">(optional)</span></label>
+      <input id="tf-start" class="input" type="date" formControlName="startDate" />
+    </div>
+
+    <div class="field">
+      <label for="tf-due">Due date</label>
+      <input id="tf-due" class="input" type="date" formControlName="dueDate"
+        [class.invalid]="invalid('dueDate') || form.hasError('dateOrder')"
+        [attr.aria-invalid]="invalid('dueDate') || form.hasError('dateOrder')" />
+      @if (invalid('dueDate')) {
+        <span class="field-error">Pick a due date.</span>
+      } @else if (form.hasError('dateOrder') && (form.controls.dueDate.touched || submitted())) {
+        <span class="field-error">Due date can’t be before the start date.</span>
+      }
+    </div>
+
+    <div class="field span-2">
+      <label for="tf-status">Status</label>
+      <select id="tf-status" class="input" formControlName="status">
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabel(s) }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  @if (isEdit() && isAdmin()) {
+    <section class="assignees" aria-labelledby="assignees-h">
+      <h2 id="assignees-h">Assigned to</h2>
+
+      @if (assignees() === null) {
+        <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      } @else if (assignees()!.length === 0) {
+        <p class="muted">Nobody is assigned yet.</p>
+      } @else {
+        <ul class="people">
+          @for (u of assignees(); track u.id) {
+            <li>
+              <span class="who">
+                <span class="name">{{ u.name }}</span>
+                <span class="mail">{{ u.email }} (ID {{ u.id }})</span>
+              </span>
+              <button type="button" class="icon-btn danger" [attr.aria-label]="'Remove ' + u.name"
+                [disabled]="assigneeBusy()" (click)="removeAssignee(u)">
+                <app-icon name="x" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="add">
+        <div class="field">
+          <label for="tf-assignee" class="visually-hidden">User ID to assign</label>
+          <input id="tf-assignee" class="input" type="number" min="1" inputmode="numeric"
+            placeholder="User ID" [formControl]="newAssignee" (keydown.enter)="$event.preventDefault(); addAssignee()" />
+        </div>
+        <button type="button" class="btn btn-secondary" [disabled]="assigneeBusy() || newAssignee.invalid" (click)="addAssignee()">
+          Assign
+        </button>
+      </div>
+      @if (assigneeError(); as msg) {
+        <p class="field-error" role="alert">{{ msg }}</p>
+      }
+    </section>
+  }
+
+  <div modal-actions>
+    @if (isEdit()) {
+      <button type="button" class="btn btn-danger-quiet" [disabled]="busy()" (click)="remove()">
+        <app-icon name="trash" /> Delete
+      </button>
+    }
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="task-form" class="btn btn-primary"
+      [disabled]="busy() || (!isEdit() && projects().length === 0)">
+      @if (busy()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ isEdit() ? 'Save changes' : 'Create task' }}
+    </button>
+  </div>
+</app-modal>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.6311650">
+  <PropertyGroup>
+    <!-- Used when this project is set as a startup project in Visual Studio. -->
+    <StartupCommand>npm start</StartupCommand>
+    <!-- "Build Solution" does not run an Angular build; `npm run build` / publish do. -->
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\dist\taskmanagement-client\browser</BuildOutputFolder>
+  </PropertyGroup>
+</Project>

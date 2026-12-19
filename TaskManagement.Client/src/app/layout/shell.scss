@@ -1,0 +1,227 @@
+:host {
+  display: block;
+}
+
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--paper);
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.content {
+  min-width: 0;
+  outline: none;
+}
+
+/* ---- Rail ---------------------------------------------------------------- */
+.rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100dvh;
+  padding: 1.25rem 0.85rem;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.5rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand:hover {
+  color: var(--ink);
+}
+
+.mark {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.mark::after {
+  content: '';
+  position: absolute;
+  left: 0.42rem;
+  top: 0.3rem;
+  width: 0.35rem;
+  height: 0.65rem;
+  border: solid var(--accent-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(40deg);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:hover {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+nav a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+nav a app-icon {
+  font-size: 1.15rem;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+nav .count {
+  margin-left: auto;
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 0.75rem 0.4rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--neutral-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.role {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+/* ---- Mobile bar (hidden on desktop) -------------------------------------- */
+.mobilebar {
+  display: none;
+}
+.scrim {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    display: block;
+  }
+  .mobilebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .mobilebar .brand {
+    font-size: 1.3rem;
+  }
+  .bell {
+    position: relative;
+  }
+  .bell .count {
+    position: absolute;
+    top: -0.1rem;
+    right: -0.15rem;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    font-size: 0.65rem;
+  }
+
+  .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(17rem, 86vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.18s ease, visibility 0s linear 0.18s;
+    box-shadow: var(--shadow-pop);
+  }
+  .rail.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.18s ease;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgb(10 18 26 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}

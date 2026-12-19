@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application", "Application\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Infrastructure\Infrastructure.csproj", "{03BEA60F-DDD5-4051-A4DB-1F4B465C4CC8}"
 EndProject
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "TaskManagement.Client", "TaskManagement.Client\TaskManagement.Client.esproj", "{66CB417E-0351-4DB1-AEC9-35B851B275CB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,6 +35,10 @@ Global
 		{03BEA60F-DDD5-4051-A4DB-1F4B465C4CC8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{03BEA60F-DDD5-4051-A4DB-1F4B465C4CC8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{03BEA60F-DDD5-4051-A4DB-1F4B465C4CC8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{66CB417E-0351-4DB1-AEC9-35B851B275CB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{66CB417E-0351-4DB1-AEC9-35B851B275CB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{66CB417E-0351-4DB1-AEC9-35B851B275CB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{66CB417E-0351-4DB1-AEC9-35B851B275CB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

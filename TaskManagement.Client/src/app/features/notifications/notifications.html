@@ -1,0 +1,85 @@
+<div class="page narrow">
+  <header class="page-head">
+    <div>
+      <h1>Notifications</h1>
+      <p class="sub">Updates to projects and tasks you’re part of.</p>
+    </div>
+    @if (unread().length) {
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="markAllRead()">
+          <app-icon name="check" /> Mark all as read
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="seg tabs" role="group" aria-label="Show">
+    <button type="button" [attr.aria-pressed]="filter() === 'unread'" (click)="filter.set('unread')">
+      Unread @if (unread().length) { <span class="tnum">({{ unread().length }})</span> }
+    </button>
+    <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">All</button>
+    <button type="button" [attr.aria-pressed]="filter() === 'archived'" (click)="filter.set('archived')">
+      Archived @if (archivedCount()) { <span class="tnum">({{ archivedCount() }})</span> }
+    </button>
+  </div>
+
+  @if (error(); as msg) {
+    <div class="banner error" role="alert">
+      <div>{{ msg }} <button type="button" class="link-btn" (click)="refresh()">Try again</button></div>
+    </div>
+  } @else if (!service.loaded()) {
+    <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading notifications…</div>
+  } @else if (rows().length === 0) {
+    <div class="empty panel">
+      @switch (filter()) {
+        @case ('unread') {
+          <h2>You’re all caught up</h2>
+          <p>New updates to your tasks and projects will appear here.</p>
+        }
+        @case ('archived') {
+          <h2>Nothing archived</h2>
+          <p>Archived notifications are kept here.</p>
+        }
+        @default {
+          <h2>No notifications yet</h2>
+          <p>You’ll hear about it here when a task or project you’re assigned to changes.</p>
+        }
+      }
+    </div>
+  } @else {
+    <ul class="rows panel list">
+      @for (r of rows(); track r.n.id) {
+        <li class="item" [class.unread]="r.n.status === 'Unread'">
+          <span class="dot" [attr.title]="r.n.status === 'Unread' ? 'Unread' : null" aria-hidden="true"></span>
+          <div class="body">
+            @if (r.n.status === 'Unread') {
+              <span class="visually-hidden">Unread. </span>
+            }
+            <p class="title">{{ r.n.title }}</p>
+            @if (r.n.message) {
+              <p class="msg">{{ r.n.message }}</p>
+            }
+            <p class="when">{{ r.when }}</p>
+          </div>
+          <div class="actions">
+            @if (canOpen(r.n)) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="open(r.n)">
+                Open {{ r.kind }}
+              </button>
+            }
+            @if (r.n.status === 'Unread') {
+              <button type="button" class="icon-btn" aria-label="Mark as read" title="Mark as read" (click)="markRead(r.n)">
+                <app-icon name="check" />
+              </button>
+            }
+            @if (r.n.status !== 'Archived') {
+              <button type="button" class="icon-btn" aria-label="Archive" title="Archive" (click)="archive(r.n)">
+                <app-icon name="archive" />
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

@@ -1,0 +1,143 @@
+<div class="page wide">
+  <header class="page-head">
+    <div>
+      <h1>Tasks</h1>
+      @if (!loading() && !error()) {
+        <p class="sub">{{ countLabel() }}</p>
+      }
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-primary" (click)="creating.set(true)">
+        <app-icon name="plus" /> New task
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="search grow">
+      <app-icon name="search" />
+      <label class="visually-hidden" for="task-q">Search tasks</label>
+      <input id="task-q" class="input" type="search" placeholder="Search tasks"
+        [value]="query()" (input)="onQuery($event)" />
+    </div>
+
+    <label class="visually-hidden" for="task-project">Project</label>
+    <select id="task-project" class="input fit" (change)="setProject($event)">
+      <option value="0" [selected]="projectFilter() === 0">All projects</option>
+      @for (p of projects(); track p.id) {
+        <option [value]="p.id" [selected]="projectFilter() === p.id">{{ p.title }}</option>
+      }
+    </select>
+
+    <label class="visually-hidden" for="task-status">Status</label>
+    <select id="task-status" class="input fit" (change)="setStatus($event)">
+      <option value="" [selected]="!statusFilter()">Any status</option>
+      @for (s of statuses; track s) {
+        <option [value]="s" [selected]="statusFilter() === s">{{ meta[s].label }}</option>
+      }
+    </select>
+
+    @if (projectFilter() === 0) {
+      <div class="seg" role="group" aria-label="Whose tasks">
+        <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="setScope('mine')">Assigned to me</button>
+        <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="setScope('all')">Everyone</button>
+      </div>
+    }
+
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">
+        <app-icon name="list" /> List
+      </button>
+      <button type="button" [attr.aria-pressed]="view() === 'board'" (click)="setView('board')">
+        <app-icon name="board" /> Board
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading tasks…</div>
+  } @else if (error(); as msg) {
+    <div class="banner error" role="alert">
+      <div>
+        {{ msg }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty panel">
+      @if (hasFilters()) {
+        <h2>No matching tasks</h2>
+        <p>Nothing fits those filters.</p>
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear filters</button>
+      } @else {
+        <h2>No tasks here yet</h2>
+        <p>
+          @if (projectFilter() === 0 && scope() === 'mine') {
+            Nothing is assigned to you. Create a task, or switch to Everyone to see all tasks.
+          } @else {
+            Create the first one.
+          }
+        </p>
+        <button type="button" class="btn btn-primary" (click)="creating.set(true)">New task</button>
+      }
+    </div>
+  } @else if (view() === 'list') {
+    <div class="panel list">
+      <app-task-table [tasks]="filtered()" (open)="editing.set($event)" (statusChange)="onStatus($event)" />
+    </div>
+  } @else {
+    <div class="board">
+      @for (col of columns(); track col.status) {
+        <section
+          class="col"
+          [class]="'tone-' + col.meta.tone"
+          [class.over]="dragOver() === col.status"
+          [attr.aria-label]="col.meta.label + ', ' + col.tasks.length + ' tasks'"
+          (dragover)="onDragOver($event, col.status)"
+          (dragleave)="dragOver.set(null)"
+          (drop)="onDrop($event, col.status)"
+        >
+          <header>
+            <app-status-icon [icon]="col.meta.icon" />
+            <h2>{{ col.meta.label }}</h2>
+            <span class="n tnum">{{ col.tasks.length }}</span>
+          </header>
+          <ul>
+            @for (t of col.tasks; track t.id) {
+              @let d = due(t);
+              <li class="card" draggable="true" (dragstart)="onDragStart($event, t)" (dragend)="endDrag()">
+                <button type="button" (click)="editing.set(t)">
+                  <span class="t">{{ t.title }}</span>
+                  <span class="meta" [class]="'due-' + d.kind">
+                    <app-icon name="calendar" />
+                    <span>{{ d.label }}@if (d.text) {, {{ d.text.toLowerCase() }}}</span>
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="drop-hint">Drop a task here</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+@if (creating()) {
+  <app-task-form
+    [projects]="projects()"
+    [defaultProjectId]="projectFilter() || null"
+    (saved)="onSaved($event)"
+    (closed)="creating.set(false)"
+  />
+}
+
+@if (editing(); as task) {
+  <app-task-form
+    [task]="task"
+    (saved)="onSaved($event)"
+    (deleted)="onDeleted()"
+    (closed)="editing.set(null)"
+  />
+}

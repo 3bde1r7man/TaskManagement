@@ -1,0 +1,104 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 1rem -0.25rem;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--accent);
+}
+
+.head-main {
+  max-width: 48rem;
+}
+.facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.7rem;
+}
+.cap {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.cap.late {
+  color: var(--danger);
+}
+.desc {
+  margin-top: 0.8rem;
+  color: var(--ink-2);
+  max-width: 65ch;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+.track {
+  flex: 1;
+  max-width: 22rem;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--neutral-soft);
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--success);
+}
+
+.tabs {
+  margin-bottom: 1.25rem;
+}
+.list {
+  padding: 0.25rem 1rem;
+}
+
+.members {
+  padding: 0.25rem 1.1rem 1.1rem;
+}
+.none {
+  padding: 1rem 0;
+}
+.member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.name {
+  font-weight: 600;
+}
+.mail {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.add {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  max-width: 28rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.add .field {
+  flex: 1;
+}
+.members .field-error {
+  margin-top: 0.5rem;
+}

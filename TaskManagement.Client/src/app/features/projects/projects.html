@@ -1,0 +1,104 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Projects</h1>
+      @if (!loading() && !error()) {
+        <p class="sub">
+          {{ projects().length }} {{ projects().length === 1 ? 'project' : 'projects' }}
+          @if (!auth.isAdmin()) {
+            you’re a member of
+          }
+        </p>
+      }
+    </div>
+    @if (auth.isAdmin()) {
+      <div class="page-actions">
+        <button type="button" class="btn btn-primary" (click)="creating.set(true)">
+          <app-icon name="plus" /> New project
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="toolbar">
+    <div class="search grow">
+      <app-icon name="search" />
+      <label class="visually-hidden" for="proj-q">Search projects</label>
+      <input id="proj-q" class="input" type="search" placeholder="Search projects" [value]="query()" (input)="onQuery($event)" />
+    </div>
+    <label class="visually-hidden" for="proj-status">Status</label>
+    <select id="proj-status" class="input fit" (change)="onStatusFilter($event)">
+      <option value="" [selected]="!statusFilter()">Any status</option>
+      @for (s of statuses; track s) {
+        <option [value]="s" [selected]="statusFilter() === s">{{ meta[s].label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading projects…</div>
+  } @else if (error(); as msg) {
+    <div class="banner error" role="alert">
+      <div>
+        {{ msg }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="empty panel">
+      @if (projects().length === 0) {
+        <h2>No projects yet</h2>
+        @if (auth.isAdmin()) {
+          <p>Create a project, then add people and tasks to it.</p>
+          <button type="button" class="btn btn-primary" (click)="creating.set(true)">New project</button>
+        } @else {
+          <p>An admin needs to add you to a project before it shows up here.</p>
+        }
+      } @else {
+        <h2>No matching projects</h2>
+        <p>Try a different search or status.</p>
+      }
+    </div>
+  } @else {
+    <ul class="rows panel list">
+      @for (r of rows(); track r.project.id) {
+        <li class="proj">
+          <div class="main">
+            <a class="title" [routerLink]="['/projects', r.project.id]">{{ r.project.title }}</a>
+            @if (r.project.description) {
+              <p class="desc">{{ r.project.description }}</p>
+            }
+          </div>
+
+          <app-status-badge class="st" kind="project" [status]="r.project.status" />
+
+          <div class="timeline" [class]="'timeline ' + r.timeline.kind">
+            <div class="range tnum">{{ r.range }}</div>
+            <div class="track" role="img" [attr.aria-label]="'Schedule ' + r.timeline.pct.toFixed(0) + ' percent elapsed'">
+              <span class="fill" [style.width.%]="r.timeline.pct"></span>
+            </div>
+            <div class="cap">{{ r.timeline.text }}</div>
+          </div>
+
+          <div class="actions">
+            @if (auth.isAdmin()) {
+              <button type="button" class="icon-btn" [attr.aria-label]="'Edit ' + r.project.title" (click)="editing.set(r.project)">
+                <app-icon name="pencil" />
+              </button>
+              <button type="button" class="icon-btn danger" [attr.aria-label]="'Delete ' + r.project.title" (click)="remove(r.project)">
+                <app-icon name="trash" />
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (creating()) {
+  <app-project-form (saved)="onSaved($event)" (closed)="creating.set(false)" />
+}
+@if (editing(); as project) {
+  <app-project-form [project]="project" (saved)="onSaved($event)" (closed)="editing.set(null)" />
+}

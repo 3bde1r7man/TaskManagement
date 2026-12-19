@@ -1,0 +1,106 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>{{ dateTitle }}</h1>
+      @if (!loading() && !error()) {
+        <p class="sub">{{ summary() }}</p>
+      }
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">
+        <app-icon name="plus" /> New task
+      </a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading your day…</div>
+  } @else if (error(); as msg) {
+    <div class="banner error" role="alert">
+      <div>
+        {{ msg }}
+        <button type="button" class="link-btn" (click)="load()">Try again</button>
+      </div>
+    </div>
+  } @else {
+    <div class="layout">
+      <section class="agenda" aria-labelledby="agenda-h">
+        <h2 id="agenda-h" class="visually-hidden">Agenda</h2>
+
+        @for (g of groups(); track g.key) {
+          <div class="day" [class.late]="g.kind === 'late'">
+            <header class="day-head">
+              @if (g.kind === 'late') {
+                <app-icon name="alert" />
+              }
+              <h3>{{ g.label }}</h3>
+              <span class="when">{{ g.sub }}</span>
+            </header>
+            <app-task-table [tasks]="g.tasks" (open)="openTask($event)" (statusChange)="onStatus($event)" />
+          </div>
+        } @empty {
+          <div class="empty panel">
+            <h2>Nothing due</h2>
+            <p>No open tasks are waiting on you. Add one to get started.</p>
+            <a class="btn btn-primary" routerLink="/tasks" [queryParams]="{ new: 1 }">New task</a>
+          </div>
+        }
+
+        @if (groups().length) {
+          <p class="all-link"><a routerLink="/tasks">See all tasks</a></p>
+        }
+      </section>
+
+      <aside class="side">
+        <section aria-labelledby="mix-h">
+          <h2 id="mix-h">Where things stand</h2>
+          @if (mix().length) {
+            <div class="bar" role="img" [attr.aria-label]="'Task status breakdown, ' + tasks().length + ' tasks'">
+              @for (s of mix(); track s.status) {
+                <span class="seg-fill" [class]="'tone-' + s.meta.tone" [style.flex-grow]="s.count"></span>
+              }
+            </div>
+            <ul class="legend">
+              @for (s of mix(); track s.status) {
+                <li [class]="'tone-' + s.meta.tone">
+                  <app-status-icon [icon]="s.meta.icon" />
+                  <span class="lbl">{{ s.meta.label }}</span>
+                  <span class="n tnum">{{ s.count }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">Task statuses will show up here.</p>
+          }
+        </section>
+
+        <section aria-labelledby="proj-h">
+          <div class="section-title">
+            <h2 id="proj-h">Projects</h2>
+            <a routerLink="/projects">All projects</a>
+          </div>
+          @if (activeProjects().length) {
+            <ul class="rows projects">
+              @for (p of activeProjects(); track p.project.id) {
+                <li>
+                  <a [routerLink]="['/projects', p.project.id]">
+                    <span class="pt">{{ p.project.title }}</span>
+                    <span class="pd">{{ p.due }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">
+              @if (auth.isAdmin()) {
+                No active projects. <a routerLink="/projects">Create one</a>.
+              } @else {
+                You’re not on an active project yet.
+              }
+            </p>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</div>

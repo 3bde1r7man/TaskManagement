@@ -19,4 +19,26 @@
     <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <ClientRoot>..\TaskManagement.Client\</ClientRoot>
+    <ClientDist>$(ClientRoot)dist\taskmanagement-client\browser\</ClientDist>
+  </PropertyGroup>
+
+  <!--
+    On publish, build the Angular app and ship it inside the API's wwwroot so the API and the UI
+    are served from one origin. Pass -p:SkipClientBuild=true to publish the API on its own.
+  -->
+  <Target Name="BuildClientForPublish" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipClientBuild)' != 'true' And Exists('$(ClientRoot)package.json')">
+    <Exec WorkingDirectory="$(ClientRoot)" Command="npm ci" />
+    <Exec WorkingDirectory="$(ClientRoot)" Command="npm run build" />
+    <ItemGroup>
+      <ClientDistFiles Include="$(ClientDist)**" />
+      <ResolvedFileToPublish Include="@(ClientDistFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot\%(ClientDistFiles.RecursiveDir)%(ClientDistFiles.Filename)%(ClientDistFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
 </Project>

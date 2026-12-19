@@ -1,0 +1,52 @@
+.assignees {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.assignees h2 {
+  margin-bottom: 0.5rem;
+}
+
+.people {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.7rem;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.name {
+  font-weight: 600;
+}
+.mail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.add {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.add .field {
+  flex: 1;
+}
+.assignees .field-error {
+  margin-top: 0.4rem;
+}

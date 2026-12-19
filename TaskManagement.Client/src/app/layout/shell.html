@@ -1,0 +1,73 @@
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="shell">
+  <header class="mobilebar">
+    <button
+      type="button"
+      class="icon-btn"
+      aria-label="Open menu"
+      [attr.aria-expanded]="navOpen()"
+      aria-controls="rail"
+      (click)="navOpen.set(true)"
+    >
+      <app-icon name="menu" />
+    </button>
+    <a class="brand" routerLink="/dashboard">
+      <span class="mark" aria-hidden="true"></span>
+      TaskManagement
+    </a>
+    <a class="icon-btn bell" routerLink="/notifications" aria-label="Notifications">
+      <app-icon name="bell" />
+      @if (notifications.unreadCount() > 0) {
+        <span class="count">{{ badge() }}</span>
+      }
+    </a>
+  </header>
+
+  @if (navOpen()) {
+    <div class="scrim" (click)="navOpen.set(false)"></div>
+  }
+
+  <aside id="rail" class="rail" [class.open]="navOpen()" aria-label="Main">
+    <a class="brand" routerLink="/dashboard" (click)="navOpen.set(false)">
+      <span class="mark" aria-hidden="true"></span>
+      TaskManagement
+    </a>
+
+    <nav>
+      <a routerLink="/dashboard" routerLinkActive="active" (click)="navOpen.set(false)">
+        <app-icon name="dashboard" /> Dashboard
+      </a>
+      <a routerLink="/projects" routerLinkActive="active" (click)="navOpen.set(false)">
+        <app-icon name="folder" /> Projects
+      </a>
+      <a routerLink="/tasks" routerLinkActive="active" (click)="navOpen.set(false)">
+        <app-icon name="tasks" /> Tasks
+      </a>
+      <a routerLink="/notifications" routerLinkActive="active" (click)="navOpen.set(false)">
+        <app-icon name="bell" /> Notifications
+        @if (notifications.unreadCount() > 0) {
+          <span class="count" [attr.aria-label]="notifications.unreadCount() + ' unread'">{{ badge() }}</span>
+        }
+      </a>
+    </nav>
+
+    <div class="me">
+      <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+      <span class="who">
+        <span class="email" [title]="auth.email()">{{ auth.email() }}</span>
+        <span class="role">{{ auth.role() }}</span>
+      </span>
+      <button type="button" class="icon-btn" aria-label="Sign out" title="Sign out" (click)="auth.logout()">
+        <app-icon name="logout" />
+      </button>
+    </div>
+  </aside>
+
+  <main id="main" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+
+<app-toast-host />
+<app-confirm-host />

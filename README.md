@@ -106,3 +106,43 @@ dotnet ef migrations add <MigrationName> --project Infrastructure --startup-proj
 ```
 
 Apply migrations with `dotnet ef database update --project Infrastructure --startup-project TaskManagement`.
+
+## Frontend (Angular)
+
+The web client lives in `TaskManagement.Client` and is part of the same solution (a Visual Studio JavaScript project, `.esproj`). It is an Angular app (standalone components, signals, no UI library) that talks to this API.
+
+**What it includes**
+
+- Sign in, registration, and silent token refresh (an expired access token is refreshed once and the request replayed).
+- Role-aware UI: admins manage projects and members; everyone works with tasks. Pages use the endpoints each role is allowed to call.
+- Dashboard with a day-by-day agenda, overdue tasks first, and a status breakdown.
+- Projects list and detail (schedule progress, task completion, members tab for admins).
+- Tasks as a filterable list or a drag-and-drop board; changing a task's status is optimistic and rolls back on failure.
+- Notifications page and unread badge, polled every 30 seconds (the API has no push channel).
+
+**Prerequisites:** Node.js 22.22.3 or newer (or 24.15+), plus the .NET 8 SDK for the API.
+
+**Run it in development** (two processes):
+
+```powershell
+# 1. API: use the "https" launch profile (https://localhost:7291), or from a terminal:
+dotnet run --project TaskManagement --launch-profile https
+
+# 2. Angular dev server
+cd TaskManagement.Client
+npm install
+npm start          # http://localhost:4200
+```
+
+The dev server proxies `/api` to the API (`TaskManagement.Client/proxy.conf.js`), so the browser stays on one origin and the API needs no CORS configuration. To point at a different API address, set `API_URL` first, for example `$env:API_URL = "http://localhost:5020"; npm start`.
+
+In Visual Studio you can instead right-click the solution, choose **Configure Startup Projects**, and start both `TaskManagement` and `TaskManagement.Client`.
+
+**Publish as one app:** `dotnet publish TaskManagement -c Release` runs `npm ci` and `npm run build` in the client and copies the result into the published `wwwroot`. The API then serves the UI and falls back to `index.html` for client-side routes. Add `-p:SkipClientBuild=true` to publish the API alone.
+
+**Other commands** (from `TaskManagement.Client`): `npm run build` (production build into `dist/`), `npm test` (unit tests).
+
+**Things worth knowing**
+
+- There is no endpoint to list users, so admins add project members and task assignees by typing a user ID.
+- Registration lets anyone choose the Admin role, because the API accepts it. The form exposes that choice as-is.

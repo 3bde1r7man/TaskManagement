@@ -188,9 +188,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Serve the Angular app (copied into wwwroot on publish) from the same origin as the API.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Client-side routes (/projects/3, /tasks, ...) fall back to the Angular index.html.
+// /api/* is excluded so a mistyped API URL still returns 404 instead of the HTML page.
+app.MapFallbackToFile("/{*path:regex(^(?!api/).*$)}", "index.html");
 
 app.Run();

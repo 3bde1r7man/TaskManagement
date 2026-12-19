@@ -1,0 +1,133 @@
+<div class="page">
+  <a class="back" routerLink="/projects"><app-icon name="back" /> Projects</a>
+
+  @if (loading() && !project()) {
+    <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading project…</div>
+  } @else if (error(); as msg) {
+    <div class="banner error" role="alert">
+      <div>
+        {{ msg }}
+        <button type="button" class="link-btn" (click)="reload()">Try again</button>
+      </div>
+    </div>
+  } @else if (project(); as p) {
+    <header class="page-head">
+      <div class="head-main">
+        <h1>{{ p.title }}</h1>
+        <div class="facts">
+          <app-status-badge kind="project" [status]="p.status" />
+          <span class="muted tnum">{{ range() }}</span>
+          @if (timeline(); as t) {
+            <span class="cap" [class.late]="t.kind === 'late'">{{ t.text }}</span>
+          }
+        </div>
+        @if (p.description) {
+          <p class="desc">{{ p.description }}</p>
+        }
+      </div>
+      @if (auth.isAdmin()) {
+        <div class="page-actions">
+          <button type="button" class="btn btn-secondary" (click)="editingProject.set(true)">
+            <app-icon name="pencil" /> Edit
+          </button>
+          <button type="button" class="btn btn-danger-quiet" (click)="deleteProject()">
+            <app-icon name="trash" /> Delete
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="progress">
+      <div class="track" role="img" [attr.aria-label]="done() + ' of ' + tasks().length + ' tasks completed'">
+        <span class="fill" [style.width.%]="donePct()"></span>
+      </div>
+      <span class="muted tnum">{{ done() }} of {{ tasks().length }} tasks completed</span>
+    </div>
+
+    @if (auth.isAdmin()) {
+      <div class="seg tabs" role="group" aria-label="Project sections">
+        <button type="button" [attr.aria-pressed]="tab() === 'tasks'" (click)="tab.set('tasks')">Tasks</button>
+        <button type="button" [attr.aria-pressed]="tab() === 'members'" (click)="tab.set('members')">
+          <app-icon name="users" /> Members
+        </button>
+      </div>
+    }
+
+    @if (tab() === 'tasks') {
+      <section aria-label="Tasks">
+        <div class="section-title">
+          <h2>Tasks</h2>
+          <button type="button" class="btn btn-primary btn-sm" (click)="creatingTask.set(true)">
+            <app-icon name="plus" /> New task
+          </button>
+        </div>
+
+        @if (tasks().length) {
+          <div class="panel list">
+            <app-task-table [tasks]="tasks()" (open)="editingTask.set($event)" (statusChange)="onStatus($event)" />
+          </div>
+        } @else {
+          <div class="empty panel">
+            <h2>No tasks yet</h2>
+            <p>Add the first task to start tracking work on this project.</p>
+            <button type="button" class="btn btn-primary" (click)="creatingTask.set(true)">New task</button>
+          </div>
+        }
+      </section>
+    } @else {
+      <section aria-label="Members">
+        <div class="section-title">
+          <h2>Members</h2>
+          @if (members(); as list) {
+            <span class="count">{{ list.length }}</span>
+          }
+        </div>
+
+        <div class="panel members">
+          @if (members() === null) {
+            <div class="loading"><span class="spinner" aria-hidden="true"></span> Loading members…</div>
+          } @else if (members()!.length === 0) {
+            <p class="muted none">Nobody is on this project yet.</p>
+          } @else {
+            <ul class="rows">
+              @for (u of members(); track u.id) {
+                <li class="member">
+                  <span class="who">
+                    <span class="name">{{ u.name }}</span>
+                    <span class="mail">{{ u.email }}, ID {{ u.id }}</span>
+                  </span>
+                  <button type="button" class="icon-btn danger" [attr.aria-label]="'Remove ' + u.name"
+                    [disabled]="memberBusy()" (click)="removeMember(u)">
+                    <app-icon name="trash" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+
+          <form class="add" (submit)="$event.preventDefault(); addMember()">
+            <div class="field">
+              <label for="member-id">Add a member by user ID</label>
+              <input id="member-id" class="input" type="number" min="1" inputmode="numeric" [formControl]="newMember" />
+            </div>
+            <button type="submit" class="btn btn-secondary" [disabled]="memberBusy() || newMember.invalid">Add member</button>
+          </form>
+          @if (membersError(); as msg) {
+            <p class="field-error" role="alert">{{ msg }}</p>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>
+
+@if (creatingTask()) {
+  <app-task-form [projects]="projectList()" [defaultProjectId]="project()?.id ?? null"
+    (saved)="onTaskSaved($event)" (closed)="creatingTask.set(false)" />
+}
+@if (editingTask(); as task) {
+  <app-task-form [task]="task" (saved)="onTaskSaved($event)" (deleted)="onTaskDeleted()" (closed)="editingTask.set(null)" />
+}
+@if (editingProject() && project(); as p) {
+  <app-project-form [project]="p" (saved)="onProjectSaved()" (closed)="editingProject.set(false)" />
+}
